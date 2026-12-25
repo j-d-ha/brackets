@@ -3,9 +3,7 @@ import java.util.Properties
 import org.jetbrains.changelog.Changelog
 import org.jetbrains.changelog.markdownToHTML
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
-import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 // load .env file if it exists
 File(".env").takeIf(File::exists)?.let { Properties().apply { load(FileReader(it)) } }
@@ -43,24 +41,10 @@ group = providers.gradleProperty("pluginGroup").get()
 
 version = providers.gradleProperty("pluginVersion").get()
 
-// Set the JVM language level used to build the project.
-kotlin { jvmToolchain(25) }
-
-// Keep Java 21 bytecode for Rider 2026.2 and newer.
-tasks.withType<KotlinJvmCompile>().configureEach {
-    compilerOptions {
-        jvmTarget = JvmTarget.JVM_21
-        apiVersion = KotlinVersion.KOTLIN_2_2
-    }
-}
-
-java {
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
-}
-
-tasks.withType<JavaCompile>().configureEach {
-    options.release = 21
+kotlin {
+    jvmToolchain(25)
+    // The oldest supported IDE ships Kotlin 2.4.
+    compilerOptions { apiVersion = KotlinVersion.KOTLIN_2_4 }
 }
 
 // Configure project's dependencies
