@@ -166,6 +166,7 @@ intellijPlatform {
 
     pluginVerification {
         ides {
+            create("RD", "2026.2.6") { useInstaller = false }
             current()
         }
     }
