@@ -3,9 +3,32 @@ import java.util.Properties
 import org.jetbrains.changelog.Changelog
 import org.jetbrains.changelog.markdownToHTML
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 // load .env file if it exists
 File(".env").takeIf(File::exists)?.let { Properties().apply { load(FileReader(it)) } }
+
+buildscript {
+    repositories { mavenCentral() }
+    dependencies {
+        constraints {
+            add("classpath", "com.fasterxml.jackson.core:jackson-core:2.21.7") {
+                because("Use a patched Jackson release for the IntelliJ Platform Gradle plugin")
+            }
+            add("classpath", "com.fasterxml.jackson.core:jackson-databind:2.21.7") {
+                because("Use a patched Jackson release for the IntelliJ Platform Gradle plugin")
+            }
+            add("classpath", "org.jsoup:jsoup:1.24.1") {
+                because("Use a patched jsoup release for the IntelliJ Platform Gradle plugin")
+            }
+            add("classpath", "org.freemarker:freemarker:2.3.35") {
+                because("Use a patched FreeMarker release for Qodana")
+            }
+        }
+    }
+}
 
 plugins {
     id("java") // Java support
@@ -21,7 +44,24 @@ group = providers.gradleProperty("pluginGroup").get()
 version = providers.gradleProperty("pluginVersion").get()
 
 // Set the JVM language level used to build the project.
-kotlin { jvmToolchain(21) }
+kotlin { jvmToolchain(25) }
+
+// Keep Java 21 bytecode for Rider 2026.2 and newer.
+tasks.withType<KotlinJvmCompile>().configureEach {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_21
+        apiVersion = KotlinVersion.KOTLIN_2_2
+    }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.release = 21
+}
 
 // Configure project's dependencies
 repositories {
@@ -126,8 +166,7 @@ intellijPlatform {
 
     pluginVerification {
         ides {
-            create("RD", "2026.2") { useInstaller = false }
-            create("RD", "2026.3") { useInstaller = false }
+            current()
         }
     }
 }
