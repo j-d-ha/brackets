@@ -259,23 +259,25 @@ jobs:
       - name: Fetch Sources
         uses: actions/checkout@v7.0.1
 
-      # Remove old release drafts by using the curl request for the available releases with a draft flag
-      - name: Remove Old Release Drafts
+      - name: Create or Update Release Draft
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh api repos/{owner}/{repo}/releases \
-            --jq '.[] | select(.draft == true) | .id' \
-            | xargs -I '{}' gh api -X DELETE repos/{owner}/{repo}/releases/{}
-
-      # Create a new release draft which is not publicly visible and requires manual acceptance
-      - name: Create Release Draft
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.build.outputs.version }}
           RELEASE_NOTES: ${{ needs.build.outputs.changelog }}
+        shell: bash
         run: |
-          gh release create "v$VERSION" \
-            --draft \
-            --title "v$VERSION" \
-            --notes "$RELEASE_NOTES"
+          TAG="v$VERSION"
+          RELEASES="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '.[] | [.tag_name, .draft] | @tsv')"
+
+          if grep -Fx "$TAG"$'\tfalse' <<< "$RELEASES" >/dev/null; then
+            echo "Release $TAG is already published."
+          elif grep -Fx "$TAG"$'\ttrue' <<< "$RELEASES" >/dev/null; then
+            gh release edit "$TAG" --target "$GITHUB_SHA"
+          else
+            gh release create "$TAG" \
+              --draft \
+              --target "$GITHUB_SHA" \
+              --title "$TAG" \
+              --notes "$RELEASE_NOTES"
+          fi
