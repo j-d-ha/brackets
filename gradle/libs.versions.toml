@@ -4,10 +4,10 @@ junit = "4.13.2"
 
 # plugins
 changelog = "2.5.0"
-intelliJPlatform = "2.15.0"
-kotlin = "2.3.21"
-kover = "0.9.8"
-qodana = "2025.3.2"
+intelliJPlatform = "2.20.1"
+kotlin = "2.5.0"
+kover = "0.9.11"
+qodana = "2026.3.4"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
